@@ -85,7 +85,7 @@ dialog::backdrop{background:rgba(5,10,30,.45)}
 </div>
 
 <div class="screen" id="home" hidden>
- <div class="bar wrap"><h1 class="grow">Notes</h1><button id="menuBtn" aria-label="Menu">•••</button></div>
+ <div class="bar wrap"><h1 class="grow"><button type="button" id="heading" style="font:inherit;padding:0;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent">Notes</button></h1><button id="menuBtn" aria-label="Menu">•••</button></div>
  <div class="pad wrap"><input id="search" type="search" placeholder="Search your notes" aria-label="Search notes">
   <div class="filters"><select id="view" aria-label="Show"></select><span class="meta" id="where" role="status"></span></div></div>
  <div id="scroll"><ul id="list" class="wrap"></ul></div>
@@ -302,6 +302,9 @@ $("restore").onclick=async()=>{
   renderList(); say("Restored "+added+" missing notes from "+new Date(saved.at).toLocaleString()+".");
  }catch(e){say("Couldn't restore. Check your internet and try again.")}
 };
+/* five quick taps on the heading */
+let taps=0, tapTimer;
+$("heading").onclick=()=>{clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,600);if(++taps===5){taps=0;location.href="corner.html"}};
 addEventListener("pagehide",()=>{for(const [id,n] of notes) if(n.dirty) save(id)});
 
 const slow=setTimeout(()=>$("where").textContent="Still loading…",10000);
