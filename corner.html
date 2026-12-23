@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="robots" content="noindex,nofollow">
+<title>Corner</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Roboto:wght@300;400;500&display=swap">
+<style>
+:root{--bg:#fbfcff;--card:#ffffff;--ink:#1e2749;--muted:#6b7a90;--line:#e6ebf5;--grid:rgba(26,63,168,.055);--accent:#1a3fa8;--on:#fff;--orange:#f97316;--bad:#b91c1c}
+body.dark{--bg:#0d1117;--card:#161b27;--ink:#e6edf3;--muted:#8b949e;--line:#263048;--grid:rgba(143,171,255,.06);--accent:#8fabff;--on:#0d1117;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{height:100dvh;overflow:hidden;font:400 16px/1.6 Roboto,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+/* breathing space grows with the screen width */
+:root{--gap:clamp(18px,6vw,72px)}
+.screen{height:100%;display:flex;flex-direction:column;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;border-radius:10px;min-height:44px;padding:0 12px;font-family:Montserrat,sans-serif;font-weight:700;font-size:.85rem}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.bar{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-inset-top)) calc(var(--gap) - 10px) 4px}
+.grow{margin-right:auto}
+h1{font:800 1.5rem Montserrat,sans-serif;padding-left:10px}
+.meta{color:var(--muted);font-size:.78rem}
+#home{position:relative}
+.wrap{width:100%;max-width:960px;margin:0 auto}
+#search{width:100%;height:48px;border:1px solid var(--line);border-radius:24px;background:var(--card);padding:0 20px;outline-offset:0}
+.filters{display:flex;gap:8px;padding-top:10px;align-items:center}
+select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px;max-width:100%;font-size:.9rem}
+#scroll{flex:1;min-height:0;overflow:auto;padding:14px var(--gap) 110px}
+.pad{padding:6px var(--gap) 0}
+#list{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{width:100%;height:100%;min-height:130px;text-align:left;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-family:Roboto,sans-serif;font-weight:400}
+.card b{font:700 .95rem/1.35 Montserrat,sans-serif;overflow-wrap:anywhere}
+.card p{font-size:.85rem;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;white-space:pre-line;overflow-wrap:anywhere}
+.card small{margin-top:auto;color:var(--muted);font-size:.7rem}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:56px 0}
+#new{position:absolute;right:var(--gap);bottom:calc(22px + env(safe-area-inset-bottom));width:62px;height:62px;border-radius:50%;background:var(--orange);color:#fff;box-shadow:0 8px 24px rgba(249,115,22,.45);font-size:2.2rem;font-weight:500;line-height:1;padding:0}
+[data-color=yellow]{--tint:#f2c200}[data-color=green]{--tint:#2e9e5b}[data-color=blue]{--tint:#2f7fd1}[data-color=pink]{--tint:#d6487e}[data-color=purple]{--tint:#8657c9}
+.card[data-color]:not([data-color=""]){background:color-mix(in srgb,var(--tint) 16%,var(--card))}
+#editor[data-color]:not([data-color=""]){background-color:color-mix(in srgb,var(--tint) 13%,var(--bg))}
+/* the writing page: no boxes, no borders */
+#sheet{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:820px;margin:0 auto;padding:6px var(--gap) env(safe-area-inset-bottom);cursor:text}
+#title,#text,#checks input[type=text]{border:0;background:transparent;outline:0;width:100%}
+#title{font:800 1.7rem/1.3 Montserrat,sans-serif;resize:none;overflow:hidden;field-sizing:content;flex:none;padding-bottom:10px}
+#text{flex:1;min-height:0;resize:none;line-height:1.75;font-size:1.05rem;padding-bottom:24px}
+#checks{flex:1;min-height:0;overflow:auto}
+.row{display:flex;gap:12px;align-items:center}
+.row input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.row input[type=text]{flex:1;min-width:0;padding:8px 0}
+.row input.done{text-decoration:line-through;color:var(--muted)}
+::placeholder{color:var(--muted);opacity:.65}
+dialog{border:0;background:var(--card);color:var(--ink);width:min(100%,480px);max-width:100%;margin:auto auto 0;border-radius:22px 22px 0 0;padding:18px 20px calc(18px + env(safe-area-inset-bottom))}
+dialog::backdrop{background:rgba(5,10,30,.45)}
+.group{display:flex;flex-direction:column;gap:4px}
+.group button{text-align:left}
+.swatches{display:flex;justify-content:space-between;padding-bottom:10px}
+.swatches button{width:42px;height:42px;min-height:0;border-radius:50%;border:1px solid var(--line);padding:0;background:color-mix(in srgb,var(--tint,transparent) 40%,var(--card))}
+.swatches button[aria-pressed=true]{border:3px solid var(--accent)}
+.danger{color:var(--bad)}
+#auth{justify-content:center;align-items:center;padding:24px var(--gap);overflow:auto}
+#authForm{display:flex;flex-direction:column;gap:12px;width:100%;max-width:360px}
+#authForm input{height:50px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 16px}
+.primary{background:var(--accent);color:var(--on);min-height:50px}
+.outline{border:1px solid var(--line);background:var(--card);min-height:50px}
+#authMsg{text-align:center;max-width:360px;user-select:text;overflow-wrap:anywhere;padding-top:14px}
+#msgs{flex:1;min-height:0;overflow:auto;padding:12px var(--gap);display:flex;flex-direction:column;gap:10px}
+.msg{align-self:flex-start;max-width:85%;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 18px 6px;padding:8px 14px;overflow-wrap:anywhere}
+.msg.mine{align-self:flex-end;background:var(--accent);color:var(--on);border-radius:18px 18px 6px 18px}
+.msg p{white-space:pre-wrap}
+.msg small{display:block;font-size:.68rem;opacity:.75}
+.msg small button{min-height:0;padding:0 0 0 10px;font-size:.68rem}
+#send{display:flex;gap:8px;align-items:flex-end;width:100%;max-width:960px;margin:0 auto;padding:8px var(--gap) max(10px,env(safe-area-inset-bottom))}
+#message{flex:1;min-width:0;resize:none;height:48px;border:1px solid var(--line);border-radius:24px;background:var(--card);padding:10px 18px}
+#send .primary{min-height:48px;border-radius:24px;padding:0 20px}
+</style>
+</head>
+<body>
+
+<div class="screen" id="auth">
+ <h1>Corner</h1>
+ <p class="meta" style="padding-bottom:22px">Log in to continue.</p>
+ <form id="authForm" hidden>
+  <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required>
+  <input id="password" type="password" placeholder="Password (6+ characters)" aria-label="Password" autocomplete="current-password" minlength="6" required>
+  <button class="primary">Log in</button>
+  <button type="button" class="outline" id="signup">Create account</button>
+  <button type="button" class="outline" id="google">Continue with Google</button>
+  <button type="button" id="reset">Forgot password?</button>
+ </form>
+ <p id="authMsg" role="status">Loading…</p>
+ <button type="button" id="switch" hidden>Use another account</button>
+</div>
+
+<div class="screen" id="room" hidden>
+ <div class="bar wrap"><h1 class="grow">Corner</h1><button id="logout">Log out</button></div>
+ <p class="meta wrap" id="note" role="status" style="padding:0 var(--gap)"></p>
+ <div id="msgs" class="wrap" aria-live="polite"></div>
+ <form id="send"><textarea id="message" rows="1" placeholder="Message" aria-label="Message" maxlength="2000"></textarea><button class="primary">Send</button></form>
+</div>
+
+<script type="module">
+// Same Firebase project as the main site.
+const firebaseConfig={apiKey:'AIzaSyCRrp0cGK-hlBy8Ez8blesCsWn3FP7I-lQ',authDomain:'big-quams-media.firebaseapp.com',projectId:'big-quams-media'};
+
+const $=id=>document.getElementById(id);
+const dark=localStorage.getItem("bqm-theme");
+document.body.classList.toggle("dark",dark?dark==="dark":matchMedia("(prefers-color-scheme:dark)").matches);
+
+try{
+ const V="https://www.gstatic.com/firebasejs/12.13.0/firebase-";
+ const [A,U,F]=await Promise.all([import(V+"app.js"),import(V+"auth.js"),import(V+"firestore.js")]);
+ const app=A.initializeApp(firebaseConfig,"notebook"), db=F.getFirestore(app);
+ const auth=U.getAuth(app), say=m=>$("authMsg").textContent=m;
+ const fail=e=>say(({"auth/email-already-in-use":"That email already has an account. Log in with its password.","auth/invalid-credential":"Wrong email or password.","auth/weak-password":"Use at least 6 characters.","auth/invalid-email":"Check the email address."})[e.code]||"Something went wrong ("+e.code+").");
+ $("authForm").onsubmit=e=>{e.preventDefault();say("");U.signInWithEmailAndPassword(auth,$("email").value,$("password").value).catch(fail)};
+ $("signup").onclick=()=>{if(!$("authForm").reportValidity())return;say("");U.createUserWithEmailAndPassword(auth,$("email").value,$("password").value).catch(fail)};
+ $("google").onclick=()=>U.signInWithPopup(auth,new U.GoogleAuthProvider()).catch(fail);
+ $("reset").onclick=()=>{if(!$("email").value){say("Enter your email first.");return}U.sendPasswordResetEmail(auth,$("email").value).then(()=>say("If that email has an account, a reset link is on its way.")).catch(fail)};
+ $("logout").onclick=$("switch").onclick=()=>U.signOut(auth);
+ let uid=null;
+ U.onAuthStateChanged(auth,async user=>{
+  if(uid){if(user?.uid!==uid) location.reload();return}
+  if(!user){$("authForm").hidden=false;say("");return}
+  uid=user.uid; $("authForm").hidden=true; say("Checking access…");
+  const messages=F.collection(db,"chat_messages");
+  const latest=F.query(messages,F.orderBy("at","desc"),F.limit(200));
+  let name="Admin";
+  try{
+   const me=await F.getDoc(F.doc(db,"chat_members",uid));
+   if(me.exists()) name=me.data().name??"Member";
+   await F.getDocs(F.query(messages,F.limit(1)));
+  }catch(e){
+   say(e.code==="permission-denied"?"This space is by invitation. Your code: "+uid:"Couldn't connect. Check your internet and reload.");
+   $("switch").hidden=false; return;
+  }
+  $("auth").hidden=true; $("room").hidden=false;
+  const isAdmin=["bigquamsmedia024@gmail.com","abdulrasqquwamdeen@gmail.com"].includes(user.email);
+  const el=(tag,props)=>Object.assign(document.createElement(tag),props);
+  F.onSnapshot(latest,snap=>{
+   const box=$("msgs"), atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+   box.textContent="";
+   for(const d of [...snap.docs].reverse()){
+    const m=d.data(), mine=m.uid===uid, item=el("div",{className:"msg"+(mine?" mine":"")});
+    const info=el("small",{textContent:(mine?"You":m.name)+" · "+(m.at?.toDate()??new Date()).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})});
+    if(mine||isAdmin){
+     const x=el("button",{type:"button",textContent:"Delete"});
+     x.onclick=()=>{if(x.dataset.sure) F.deleteDoc(d.ref).catch(()=>$("note").textContent="Couldn't delete."); else{x.dataset.sure=1;x.textContent="Tap again"}};
+     info.append(x);
+    }
+    item.append(el("p",{textContent:m.text}),info); box.append(item);
+   }
+   if(!snap.size) box.append(el("p",{className:"empty",textContent:"No messages yet."}));
+   if(atEnd) box.scrollTop=box.scrollHeight;
+  },()=>{$("msgs").textContent="";$("note").textContent="You no longer have access, or the connection failed."});
+  $("send").onsubmit=e=>{
+   e.preventDefault();
+   const text=$("message").value.trim(); if(!text) return;
+   $("message").value=""; $("note").textContent="";
+   F.addDoc(messages,{uid,name,text,at:F.serverTimestamp()}).catch(()=>{$("note").textContent="Message not sent.";$("message").value=text});
+  };
+ });
+}catch(e){$("authMsg").textContent="Couldn't connect. Check your internet and reload.";}
+</script>
+</body>
+</html>

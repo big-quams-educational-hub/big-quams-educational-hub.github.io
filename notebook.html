@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="robots" content="noindex,nofollow">
-<title>Study Notebook</title>
+<title>Notebook</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Roboto:wght@300;400;500&display=swap">
 <style>
 :root{--bg:#fbfcff;--card:#ffffff;--ink:#1e2749;--muted:#6b7a90;--line:#e6ebf5;--grid:rgba(26,63,168,.055);--accent:#1a3fa8;--on:#fff;--orange:#f97316;--bad:#b91c1c}
@@ -70,7 +70,7 @@ dialog::backdrop{background:rgba(5,10,30,.45)}
 <body>
 
 <div class="screen" id="auth">
- <h1>Study Notebook</h1>
+ <h1>Notebook</h1>
  <p class="meta" style="padding-bottom:22px">Your notes, saved to your account.</p>
  <form id="authForm" hidden>
   <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required>
@@ -104,7 +104,7 @@ dialog::backdrop{background:rgba(5,10,30,.45)}
 <dialog id="options">
  <div class="swatches" id="swatches"></div>
  <div class="group">
-  <select id="folder" aria-label="Course"></select>
+  <select id="folder" aria-label="Folder"></select>
   <button id="mode"></button><button id="pin"></button><button id="copy">Copy text</button>
   <button id="arch"></button><button id="restoreNote">Restore from trash</button><button class="danger" id="del"></button>
   <button data-close>Close</button>
@@ -113,19 +113,18 @@ dialog::backdrop{background:rgba(5,10,30,.45)}
 
 <dialog id="menu">
  <div class="group">
-  <div class="filters" style="padding:0 0 8px"><input id="folderName" maxlength="40" placeholder="New course, e.g. GST 101" aria-label="New course" style="flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px"><button id="folderSave" class="primary" style="min-height:44px" disabled>Add</button></div>
+  <div class="filters" style="padding:0 0 8px"><input id="folderName" maxlength="40" placeholder="New folder, e.g. Shopping" aria-label="New folder" style="flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px"><button id="folderSave" class="primary" style="min-height:44px" disabled>Add</button></div>
   <button id="theme">Light / dark</button>
-  <button id="backup" disabled>Download backup</button>
+  <button id="backup" disabled>Back up now</button>
   <button id="restore" disabled>Restore backup</button>
   <button id="logout">Log out</button>
   <button data-close>Close</button>
   <p class="meta" id="usage" role="status"></p>
-  <input type="file" id="restoreInput" accept=".json,application/json" hidden>
  </div>
 </dialog>
 
 <script type="module">
-function notebook(col){
+function notebook(col,cloud){
 const $=id=>document.getElementById(id), notes=new Map();
 let current=null, folders=[], ready=false;
 const status=m=>$("status").textContent=m;
@@ -241,7 +240,7 @@ for(const [value,name] of [["","No colour"],["yellow","Yellow"],["green","Green"
 const press=()=>{for(const b of $("swatches").children) b.setAttribute("aria-pressed",b.dataset.color===notes.get(current)?.color)};
 function labels(){
  const n=notes.get(current); if(!n) return;
- options($("folder"),[["","No course"],...allFolders().map(f=>[f,f])],n.folder);
+ options($("folder"),[["","No folder"],...allFolders().map(f=>[f,f])],n.folder);
  $("mode").textContent=n.items?"Change to plain text":"Change to checklist";
  $("pin").textContent=n.pinned?"Unpin":"Pin to top"; $("arch").textContent=n.archived?"Unarchive":"Archive";
  $("pin").hidden=$("arch").hidden=n.trashed; $("restoreNote").hidden=!n.trashed;
@@ -274,7 +273,7 @@ $("del").onclick=async()=>{
 };
 
 /* courses, backup */
-async function saveFolders(){try{await col.doc("_folders").set({names:folders})}catch(e){$("where").textContent="Couldn't save the course."}}
+async function saveFolders(){try{await col.doc("_folders").set({names:folders})}catch(e){$("where").textContent="Couldn't save the folder."}}
 $("folderSave").onclick=()=>{
  const name=$("folderName").value.trim(); if(!name) return;
  if(!folders.includes(name)) folders.push(name);
@@ -282,24 +281,26 @@ $("folderSave").onclick=()=>{
  renderList(); $("view").value="f:"+name; renderList();
 };
 $("search").oninput=$("view").onchange=renderList;
-$("backup").onclick=()=>{
- const data=JSON.stringify({app:"notebook",folders,notes:[...notes].map(([id,n])=>({id,...clean(n)}))},null,1);
- const a=el("a",{href:URL.createObjectURL(new Blob([data],{type:"application/json"})),download:"notebook-backup-"+new Date().toISOString().slice(0,10)+".json"});
- a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-};
-$("restore").onclick=()=>$("restoreInput").click();
-$("restoreInput").onchange=async()=>{
- const file=$("restoreInput").files[0]; $("restoreInput").value=""; if(!file) return;
+const say=m=>$("usage").textContent=m;
+$("backup").onclick=async()=>{
+ say("Backing up…");
  try{
-  const data=JSON.parse(await file.text()); if(data.app!=="notebook"||!Array.isArray(data.notes)) throw 0;
-  let added=0;
+  await cloud.save(JSON.stringify({folders,notes:[...notes].filter(([,n])=>!n.fresh).map(([id,n])=>({id,...clean(n)}))}));
+  say("Backed up.");
+ }catch(e){say("Backup failed. Check your internet and try again.")}
+};
+$("restore").onclick=async()=>{
+ say("Restoring…");
+ try{
+  const saved=await cloud.load(); if(!saved){say("You have no backup yet.");return}
+  const data=JSON.parse(saved.text); let added=0;
   for(const x of data.notes){
-   if(!/^[a-z0-9]{6,30}$/.test(x?.id)||notes.has(x.id)) continue;
+   if(notes.has(x.id)) continue;
    notes.set(x.id,Object.assign(clean(x),{dirty:true})); save(x.id); added++;
   }
-  folders=[...new Set([...folders,...(Array.isArray(data.folders)?data.folders:[]).map(f=>str(f,40)).filter(Boolean)])]; saveFolders();
-  renderList(); $("usage").textContent="Restored "+added+" missing notes.";
- }catch(e){$("usage").textContent="That file isn't a notebook backup."}
+  folders=[...new Set([...folders,...data.folders.map(f=>str(f,40)).filter(Boolean)])]; saveFolders();
+  renderList(); say("Restored "+added+" missing notes from "+new Date(saved.at).toLocaleString()+".");
+ }catch(e){say("Couldn't restore. Check your internet and try again.")}
 };
 addEventListener("pagehide",()=>{for(const [id,n] of notes) if(n.dirty) save(id)});
 
@@ -361,7 +362,22 @@ try{
    doc:id=>({set:data=>F.setDoc(F.doc(notes,id),data),delete:()=>F.deleteDoc(F.doc(notes,id))}),
    onSnapshot:(next,error)=>F.onSnapshot(notes,next,error)
   };
-  notebook(col);
+  // one latest backup, split so each piece stays under Firestore's document limit
+  const part=id=>F.doc(db,"notebooks",uid,"backup",id);
+  const cloud={
+   async save(text){
+    const batch=F.writeBatch(db), parts=Math.ceil(text.length/200000);
+    for(let i=0;i<parts;i++) batch.set(part("p"+i),{text:text.slice(i*200000,(i+1)*200000)});
+    batch.set(part("meta"),{parts,at:Date.now()});
+    await batch.commit();
+   },
+   async load(){
+    const meta=await F.getDoc(part("meta")); if(!meta.exists()) return null;
+    let text=""; for(let i=0;i<meta.data().parts;i++) text+=(await F.getDoc(part("p"+i))).data().text;
+    return {text,at:meta.data().at};
+   }
+  };
+  notebook(col,cloud);
  });
 }catch(e){$("authMsg").textContent="Couldn't connect. Check your internet and reload.";}
 
