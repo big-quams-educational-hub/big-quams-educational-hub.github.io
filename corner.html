@@ -74,6 +74,12 @@ dialog::backdrop{background:rgba(5,10,30,.45)}
 #send{display:flex;gap:8px;align-items:flex-end;width:100%;max-width:960px;margin:0 auto;padding:8px var(--gap) max(10px,env(safe-area-inset-bottom))}
 #message{flex:1;min-width:0;resize:none;height:48px;border:1px solid var(--line);border-radius:24px;background:var(--card);padding:10px 18px}
 #send .primary{min-height:48px;border-radius:24px;padding:0 20px}
+#lobby{overflow:auto}
+.panel{width:100%;max-width:520px;margin:0 auto;padding:8px var(--gap) 28px;display:flex;flex-direction:column;gap:10px}
+.panel input{height:48px;width:100%;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 16px;font-size:16px}
+.panel h2{font:700 .9rem Montserrat,sans-serif;padding-top:12px}
+#rooms{display:flex;flex-direction:column;gap:8px}
+#rooms button{text-align:left;width:100%}
 </style>
 </head>
 <body>
@@ -93,8 +99,27 @@ dialog::backdrop{background:rgba(5,10,30,.45)}
  <button type="button" id="switch" hidden>Use another account</button>
 </div>
 
-<div class="screen" id="room" hidden>
+<div class="screen" id="lobby" hidden>
  <div class="bar wrap"><h1 class="grow">Corner</h1><button id="logout">Log out</button></div>
+ <div class="panel">
+  <p class="meta" id="lobbyNote" role="status"></p>
+  <h2>Your chats</h2><div id="rooms"></div>
+  <h2>Create a private chat</h2>
+  <form id="create" class="panel" style="padding:0">
+   <input id="roomName" placeholder="Chat name" aria-label="Chat name" maxlength="40" required>
+   <input id="roomId" placeholder="Private chat ID" aria-label="Private chat ID" minlength="6" maxlength="30" pattern="[a-z0-9\-]+" autocapitalize="none" autocomplete="off" title="Small letters, numbers and dashes" required>
+   <button class="primary">Create chat</button>
+  </form>
+  <h2>Join a chat</h2>
+  <form id="join" class="panel" style="padding:0">
+   <input id="joinId" placeholder="Enter the chat ID" aria-label="Chat ID to join" maxlength="30" autocapitalize="none" autocomplete="off" required>
+   <button class="outline">Join</button>
+  </form>
+ </div>
+</div>
+
+<div class="screen" id="room" hidden>
+ <div class="bar wrap"><button id="leave">‹ Chats</button><h1 class="grow" id="title" style="font-size:1.1rem"></h1><button id="copyId">Copy ID</button></div>
  <p class="meta wrap" id="note" role="status" style="padding:0 var(--gap)"></p>
  <div id="msgs" class="wrap" aria-live="polite"></div>
  <form id="send"><textarea id="message" rows="1" placeholder="Message" aria-label="Message" maxlength="2000"></textarea><button class="primary">Send</button></form>
@@ -124,41 +149,81 @@ try{
   if(uid){if(user?.uid!==uid) location.reload();return}
   if(!user){$("authForm").hidden=false;say("");return}
   uid=user.uid; $("authForm").hidden=true; say("Checking access…");
-  const messages=F.collection(db,"chat_messages");
-  const latest=F.query(messages,F.orderBy("at","desc"),F.limit(200));
   let name="Admin";
+  const mine=F.collection(db,"chat_mine",uid,"rooms");
   try{
    const me=await F.getDoc(F.doc(db,"chat_members",uid));
    if(me.exists()) name=me.data().name??"Member";
-   await F.getDocs(F.query(messages,F.limit(1)));
+   await F.getDocs(F.query(mine,F.limit(1)));
   }catch(e){
    say(e.code==="permission-denied"?"This space is by invitation. Your code: "+uid:"Couldn't connect. Check your internet and reload.");
    $("switch").hidden=false; return;
   }
-  $("auth").hidden=true; $("room").hidden=false;
+  $("auth").hidden=true; $("lobby").hidden=false;
   const isAdmin=["bigquamsmedia024@gmail.com","abdulrasqquwamdeen@gmail.com"].includes(user.email);
   const el=(tag,props)=>Object.assign(document.createElement(tag),props);
-  F.onSnapshot(latest,snap=>{
-   const box=$("msgs"), atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
-   box.textContent="";
-   for(const d of [...snap.docs].reverse()){
-    const m=d.data(), mine=m.uid===uid, item=el("div",{className:"msg"+(mine?" mine":"")});
-    const info=el("small",{textContent:(mine?"You":m.name)+" · "+(m.at?.toDate()??new Date()).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})});
-    if(mine||isAdmin){
-     const x=el("button",{type:"button",textContent:"Delete"});
-     x.onclick=()=>{if(x.dataset.sure) F.deleteDoc(d.ref).catch(()=>$("note").textContent="Couldn't delete."); else{x.dataset.sure=1;x.textContent="Tap again"}};
-     info.append(x);
-    }
-    item.append(el("p",{textContent:m.text}),info); box.append(item);
+  const newId=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(n=>"abcdefghjkmnpqrstuvwxyz23456789"[n%31]).join("");
+  const note=m=>$("lobbyNote").textContent=m;
+  let room=null, stop=null;
+  $("roomId").value=newId();
+
+  F.onSnapshot(mine,snap=>{
+   const box=$("rooms"); box.textContent="";
+   for(const d of snap.docs){
+    const b=el("button",{type:"button",className:"outline",textContent:d.data().name});
+    b.onclick=()=>enter(d.id).catch(()=>note("Couldn't open that chat.")); box.append(b);
    }
-   if(!snap.size) box.append(el("p",{className:"empty",textContent:"No messages yet."}));
-   if(atEnd) box.scrollTop=box.scrollHeight;
-  },()=>{$("msgs").textContent="";$("note").textContent="You no longer have access, or the connection failed."});
-  $("send").onsubmit=e=>{
+   if(!snap.size) box.append(el("p",{className:"meta",textContent:"No chats yet. Create one or join with an ID."}));
+  },()=>note("Couldn't load your chats."));
+
+  async function enter(id){
+   const found=await F.getDoc(F.doc(db,"chat_rooms",id));
+   if(!found.exists()){note("No chat has that ID.");return}
+   const info=found.data(), member=F.doc(db,"chat_rooms",id,"members",uid);
+   if(!(await F.getDoc(member)).exists()) await F.setDoc(member,{name});
+   await F.setDoc(F.doc(mine,id),{name:info.name});
+   room=id; note(""); $("note").textContent=""; $("title").textContent=info.name;
+   $("lobby").hidden=true; $("room").hidden=false;
+   const messages=F.collection(db,"chat_rooms",id,"messages");
+   stop?.();
+   stop=F.onSnapshot(F.query(messages,F.orderBy("at","desc"),F.limit(200)),snap=>{
+    const box=$("msgs"), atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<80;
+    box.textContent="";
+    for(const d of [...snap.docs].reverse()){
+     const m=d.data(), own=m.uid===uid, item=el("div",{className:"msg"+(own?" mine":"")});
+     const small=el("small",{textContent:(own?"You":m.name)+" · "+(m.at?.toDate()??new Date()).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})});
+     if(own||isAdmin||info.owner===uid){
+      const x=el("button",{type:"button",textContent:"Delete"});
+      x.onclick=()=>{if(x.dataset.sure) F.deleteDoc(d.ref).catch(()=>$("note").textContent="Couldn't delete."); else{x.dataset.sure=1;x.textContent="Tap again"}};
+      small.append(x);
+     }
+     item.append(el("p",{textContent:m.text}),small); box.append(item);
+    }
+    if(!snap.size) box.append(el("p",{className:"empty",textContent:"No messages yet."}));
+    if(atEnd) box.scrollTop=box.scrollHeight;
+   },()=>{$("msgs").textContent="";$("note").textContent="You no longer have access, or the connection failed."});
+   $("send").onsubmit=e=>{
+    e.preventDefault();
+    const text=$("message").value.trim(); if(!text) return;
+    $("message").value=""; $("note").textContent="";
+    F.addDoc(messages,{uid,name,text,at:F.serverTimestamp()}).catch(()=>{$("note").textContent="Message not sent.";$("message").value=text});
+   };
+  }
+  $("leave").onclick=()=>{stop?.();stop=null;room=null;$("msgs").textContent="";$("message").value="";$("room").hidden=true;$("lobby").hidden=false};
+  $("copyId").onclick=async()=>{try{await navigator.clipboard.writeText(room);$("note").textContent="Chat ID copied."}catch(e){$("note").textContent="Chat ID: "+room}};
+  $("create").onsubmit=async e=>{
    e.preventDefault();
-   const text=$("message").value.trim(); if(!text) return;
-   $("message").value=""; $("note").textContent="";
-   F.addDoc(messages,{uid,name,text,at:F.serverTimestamp()}).catch(()=>{$("note").textContent="Message not sent.";$("message").value=text});
+   const id=$("roomId").value.trim(), title=$("roomName").value.trim(); if(!title) return;
+   try{await F.setDoc(F.doc(db,"chat_rooms",id),{name:title,owner:uid})}
+   catch(err){note("That ID may already be taken. Try another.");return}
+   $("roomName").value=""; $("roomId").value=newId();
+   enter(id).catch(()=>note("Chat created, but it couldn't be opened."));
+  };
+  $("join").onsubmit=async e=>{
+   e.preventDefault();
+   const id=$("joinId").value.trim().toLowerCase();
+   if(!/^[a-z0-9-]{6,30}$/.test(id)){note("No chat has that ID.");return}
+   try{await enter(id);$("joinId").value=""}catch(err){note("Couldn't join. Check your internet.")}
   };
  });
 }catch(e){$("authMsg").textContent="Couldn't connect. Check your internet and reload.";}
