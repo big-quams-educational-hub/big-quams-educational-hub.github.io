@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Study Notebook</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Roboto:wght@300;400;500&display=swap">
+<style>
+/* layout: note list beside a ruled page; one pane at a time on phones */
+:root{--bg:#f5f7ff;--paper:#ffffff;--ink:#1e2749;--muted:#64748b;--rule:#e2e8f4;--accent:#1a3fa8;--on:#ffffff;--margin:#f97316;--bad:#b91c1c;
+--head:'Montserrat',sans-serif;--body:'Roboto',sans-serif}
+body.dark{--bg:#0d1117;--paper:#161b27;--ink:#e6edf3;--muted:#8b949e;--rule:#2a3550;--accent:#8fabff;--on:#0d1117;--bad:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body)}
+.app{height:100%;max-width:64rem;margin:0 auto;display:grid;grid-template-columns:18rem minmax(0,1fr);gap:16px;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+aside,main{min-height:0;min-width:0;display:flex;flex-direction:column;gap:10px}
+h1{font:700 1.5rem var(--head);margin:0}
+button{font:500 .95rem var(--head);border:1px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:8px;padding:9px 14px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on)}
+button.danger{color:var(--bad)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,textarea{color:var(--ink);font-family:var(--body)}
+#search{width:100%;background:var(--paper);border:1px solid var(--rule);border-radius:8px;padding:9px 12px;font-size:16px}
+#list{list-style:none;margin:0;padding:2px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+#list button{width:100%;text-align:left;display:block;overflow:hidden}
+#list button[aria-current="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#list b,#list span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list span,.meta{color:var(--muted);font:400 .8rem var(--head)}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar .meta{margin-right:auto}
+#back{display:none}
+.page{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--rule);border-radius:4px 12px 12px 4px}
+#title{border:0;border-bottom:2px solid var(--margin);background:transparent;font:600 1.35rem var(--body);padding:14px 18px 10px 52px;width:100%}
+#text{flex:1;min-height:0;width:100%;border:0;resize:none;font-size:16px;line-height:32px;padding:0 18px 0 52px;
+background:linear-gradient(90deg,transparent 38px,var(--margin) 38px 39px,transparent 39px),repeating-linear-gradient(transparent 0 31px,var(--rule) 31px 32px);background-attachment:scroll,local}
+.empty{margin:auto;text-align:center;color:var(--muted);padding:24px}
+@media (max-width:640px){
+ .app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ .app main,.app.open aside{display:none}
+ .app.open main{display:flex}
+ #back{display:inline-block}
+}
+select{font:500 .9rem var(--head);background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:8px;max-width:100%}
+button:disabled{opacity:.5}
+.page{background:var(--paper)}
+.page[data-color=yellow]{background:color-mix(in srgb,#f2c200 18%,var(--paper))}
+.page[data-color=green]{background:color-mix(in srgb,#2e9e5b 18%,var(--paper))}
+.page[data-color=blue]{background:color-mix(in srgb,#2f7fd1 18%,var(--paper))}
+.page[data-color=pink]{background:color-mix(in srgb,#d6487e 18%,var(--paper))}
+.page[data-color=purple]{background:color-mix(in srgb,#8657c9 18%,var(--paper))}
+#text{background-color:transparent}
+.page[data-paper=plain] #text{background-image:none}
+.page[data-paper=grid] #text{padding-left:18px;background-image:linear-gradient(90deg,var(--rule) 1px,transparent 1px),linear-gradient(var(--rule) 1px,transparent 1px);background-size:32px 32px;background-attachment:local}
+.page[data-paper=dots] #text{padding-left:18px;background-image:radial-gradient(var(--muted) 1px,transparent 1.5px);background-size:32px 32px;background-attachment:local}
+#checks{flex:1;min-height:0;overflow:auto;padding:12px 18px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.row{display:flex;gap:10px;align-items:center}
+.row input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.row input[type=text]{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid var(--rule);font-size:16px;padding:4px 0}
+.row input.done{text-decoration:line-through;color:var(--muted)}
+#files{display:flex;gap:10px;overflow-x:auto;padding:0 12px}
+#files:not(:empty){padding-block:10px;border-top:1px solid var(--rule)}
+.file{flex:none;width:150px;display:flex;flex-direction:column;gap:4px;font:400 .8rem var(--head)}
+.file img{width:150px;height:96px;object-fit:cover;border-radius:6px}
+.file span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.file button{padding:4px 8px;font-size:.8rem}
+details{font:400 .85rem var(--head);color:var(--muted)}
+details .bar{margin-top:8px}
+</style>
+<style>
+body{margin:0;font-size:14px}[hidden]{display:none!important}
+#auth{max-width:22rem;margin:0 auto;padding:48px 16px;display:flex;flex-direction:column;gap:10px}
+#auth input{font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--paper)}
+#auth form{display:flex;flex-direction:column;gap:10px}
+body{height:100dvh;display:flex;flex-direction:column;line-height:1.5}
+.app,#auth{flex:1;min-height:0;width:100%}
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;background:linear-gradient(135deg,#0c1f6e,#1a3fa8);color:#fff;border-bottom:3px solid #f97316}
+.top b{font:800 .95rem var(--head);margin-right:auto}
+.top button{background:transparent;color:#fff;border-color:#ffffff55;padding:6px 12px}
+.bottom-nav{display:flex;background:var(--paper);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom)}
+.bn-item{flex:1;display:flex;flex-direction:column;align-items:center;padding:6px 0;font:700 .65rem var(--head);color:var(--muted);text-decoration:none}
+.icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:769px){.bottom-nav{display:none}}
+</style>
+</head>
+<body>
+<header class="top"><b>Study Notebook</b><button type="button" id="theme">Dark / Light</button><button type="button" id="logout" hidden>Log out</button></header>
+<div id="auth">
+ <h1>Study Notebook</h1>
+ <form id="authForm" hidden>
+  <input id="email" type="email" placeholder="Email" aria-label="Email" autocomplete="email" required>
+  <input id="password" type="password" placeholder="Password (6+ characters)" aria-label="Password" autocomplete="current-password" minlength="6" required>
+  <button class="primary">Log in</button>
+  <button type="button" id="signup">Create account</button>
+  <button type="button" id="google">Continue with Google</button>
+  <button type="button" id="reset">Forgot password?</button>
+ </form>
+ <p id="authMsg" role="status">Loading…</p>
+</div>
+<div class="app" id="app" hidden>
+ <aside>
+  <div class="bar"><h1 style="margin-right:auto">Notebook</h1><button class="primary" id="new" disabled>New note</button></div>
+  <input id="search" type="search" placeholder="Search notes" aria-label="Search notes">
+  <div class="meta" id="where">Opening your notebook…</div>
+  <div class="bar"><select id="view" aria-label="Show notes in"></select><button id="addFolder" disabled>New course</button></div>
+  <div class="bar" id="folderForm" hidden><input id="folderName" maxlength="40" placeholder="Course, e.g. GST 101" aria-label="Course name" style="flex:1;min-width:0;font-size:16px;padding:8px"><button id="folderSave">Add</button></div>
+  <ul id="list"></ul>
+  <details><summary>Backup and storage</summary>
+   <div class="bar"><button id="backup" disabled>Download backup</button><button id="restore" disabled>Restore backup</button></div>
+   <p id="usage"></p><p>A backup holds your notes and courses, not the attached files.</p>
+   <input type="file" id="restoreInput" accept=".json,application/json" hidden>
+  </details>
+ </aside>
+ <main id="main">
+  <div class="bar" id="tools" hidden>
+   <button id="back">All notes</button>
+   <span class="meta" id="status" role="status"></span>
+   <button id="pin">Pin</button><button id="arch">Archive</button><button id="restoreNote">Restore</button><button class="danger" id="del">Delete</button>
+  </div>
+  <div class="bar" id="tools2" hidden>
+   <select id="folder" aria-label="Course"></select>
+   <select id="color" aria-label="Note color"><option value="">White</option><option value="yellow">Yellow</option><option value="green">Green</option><option value="blue">Blue</option><option value="pink">Pink</option><option value="purple">Purple</option></select>
+   <select id="paper" aria-label="Page style"><option value="">Lined</option><option value="grid">Grid</option><option value="dots">Dotted</option><option value="plain">Plain</option></select>
+   <button id="mode">Checklist</button><button id="attach" hidden>Add image or file</button><button id="copy">Copy</button>
+   <input type="file" id="fileInput" hidden accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.md,.csv,.json,.mp4,.webm">
+  </div>
+  <div class="page" id="page">
+   <div class="empty" id="empty">Pick a note, or choose <b>New note</b> to start writing.</div>
+   <input id="title" placeholder="Title" aria-label="Note title" maxlength="200" hidden>
+   <textarea id="text" placeholder="Start writing…" aria-label="Note text" maxlength="100000" hidden></textarea>
+   <div id="checks" hidden></div>
+   <div id="files"></div>
+  </div>
+ </main>
+</div>
+<script type="module">
+function notebook(user,col,files){
+const $=id=>document.getElementById(id), notes=new Map(), KEY="notebook-notes", FKEY="notebook-folders";
+let current=null, folders=[], ready=false;
+const assets=files;
+const status=m=>$("status").textContent=m;
+const el=(tag,props)=>Object.assign(document.createElement(tag),props);
+const str=(v,max)=>typeof v==="string"?v.slice(0,max):"";
+const clean=x=>({title:str(x.title,200),text:str(x.text,100000),at:+x.at||0,folder:str(x.folder,40),color:str(x.color,10),paper:str(x.paper,10),
+ pinned:!!x.pinned,archived:!!x.archived,trashed:!!x.trashed,
+ items:Array.isArray(x.items)?x.items.slice(0,500).map(i=>({t:str(i?.t,500),d:!!i?.d})):null,
+ files:Array.isArray(x.files)?x.files.filter(f=>/^[0-9a-f]{32}$/.test(f?.id)).map(f=>({id:f.id,name:str(f.name,120),type:str(f.type,40),size:+f.size||0})):[]});
+const body=n=>n.items?n.items.map(i=>(i.d?"[x] ":"[ ] ")+i.t).join("\n"):n.text;
+const allFolders=()=>[...new Set([...folders,...[...notes.values()].map(n=>n.folder)].filter(Boolean))].sort();
+
+function options(sel,list,value){
+ sel.textContent="";
+ for(const [v,t] of list) sel.append(el("option",{value:v,textContent:t}));
+ sel.value=list.some(o=>o[0]===value)?value:list[0][0];
+}
+function renderList(){
+ const names=allFolders();
+ options($("view"),[["all","All notes"],...names.map(f=>["f:"+f,"Course: "+f]),["archive","Archive"],["trash","Trash"]],$("view").value||"all");
+ const v=$("view").value, q=$("search").value.trim().toLowerCase(), list=$("list");
+ const shown=[...notes].filter(([,n])=>(v==="trash"?n.trashed:!n.trashed&&(v==="archive"?n.archived:v==="all"?!n.archived:!n.archived&&n.folder===v.slice(2)))
+   &&(n.title+" "+body(n)+" "+n.files.map(f=>f.name).join(" ")).toLowerCase().includes(q))
+  .sort((a,b)=>b[1].pinned-a[1].pinned||b[1].at-a[1].at);
+ list.textContent="";
+ for(const [id,n] of shown){
+  const li=el("li"), btn=el("button");
+  btn.setAttribute("aria-current",id===current); btn.onclick=()=>open(id);
+  btn.append(el("b",{textContent:(n.pinned?"Pinned · ":"")+(n.title||"Untitled")}),
+   el("span",{textContent:new Date(n.at).toLocaleDateString(undefined,{day:"numeric",month:"short"})+" · "+(body(n).slice(0,60)||"Empty note")}));
+  li.append(btn); list.append(li);
+ }
+ if(!shown.length) list.append(el("li",{className:"empty",textContent:!ready?"Loading…":q?"No notes match your search.":"No notes here."}));
+ const bytes=[...notes.values()].reduce((s,n)=>s+new Blob([n.title,body(n)]).size,0), fb=[...notes.values()].flatMap(n=>n.files).reduce((s,f)=>s+f.size,0);
+ $("usage").textContent=notes.size+" notes, "+(bytes/1024).toFixed(1)+" KB of text, "+(fb/1048576).toFixed(1)+" MB of files.";
+}
+function renderChecks(n){
+ const box=$("checks"); box.textContent="";
+ n.items.forEach((item,i)=>{
+  const row=el("div",{className:"row"}), c=el("input",{type:"checkbox",checked:item.d,ariaLabel:"Done"});
+  const t=el("input",{type:"text",value:item.t,maxLength:500,placeholder:"List item",className:item.d?"done":""});
+  c.onchange=()=>{item.d=c.checked;t.className=item.d?"done":"";touch()};
+  t.oninput=()=>{item.t=t.value;touch()};
+  t.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();n.items.splice(i+1,0,{t:"",d:false});renderChecks(n);box.querySelectorAll("input[type=text]")[i+1].focus();touch()}};
+  const x=el("button",{textContent:"×",ariaLabel:"Remove item"});
+  x.onclick=()=>{n.items.splice(i,1);renderChecks(n);touch()};
+  row.append(c,t,x); box.append(row);
+ });
+ const add=el("button",{textContent:"Add item"});
+ add.onclick=()=>{n.items.push({t:"",d:false});renderChecks(n);[...box.querySelectorAll("input[type=text]")].pop().focus();touch()};
+ box.append(add);
+}
+function renderFiles(n){
+ const box=$("files"); box.textContent="";
+ for(const f of n?n.files:[]){
+  const d=el("div",{className:"file"}), link=el("a",{textContent:"Open",target:"_blank",rel:"noopener"});
+  let img=null;
+  if(f.type.startsWith("image/")){img=el("img",{alt:f.name});d.append(img)}
+  d.append(el("span",{textContent:f.name}),link);
+  assets?.url(f.id).then(u=>{link.href=u;if(img)img.src=u}).catch(()=>link.textContent="Unavailable");
+  const rm=el("button",{textContent:"Remove",className:"danger"});
+  twoTap(rm,async()=>{n.files=n.files.filter(x=>x!==f);renderFiles(n);touch();try{await assets?.delete(f.id)}catch(e){}});
+  d.append(rm); box.append(d);
+ }
+}
+function twoTap(btn,action){
+ let label=null,t;
+ btn.reset=()=>{clearTimeout(t);if(label!==null)btn.textContent=label;label=null};
+ btn.onclick=()=>{if(label===null){label=btn.textContent;btn.textContent="Tap to confirm";t=setTimeout(btn.reset,4000)}else{btn.reset();action()}};
+}
+function open(id){
+ current=id; const n=notes.get(id);
+ $("app").classList.toggle("open",!!n);
+ for(const e of ["tools","tools2","title"]) $(e).hidden=!n;
+ $("text").hidden=!n||!!n.items; $("checks").hidden=!n?.items; $("empty").hidden=!!n;
+ $("del").reset?.(); $("page").dataset.color=n?.color||""; $("page").dataset.paper=n?.paper||"";
+ renderFiles(n);
+ if(n){
+  $("title").value=n.title; $("text").value=n.text; if(n.items) renderChecks(n);
+  options($("folder"),[["","No course"],...allFolders().map(f=>[f,f])],n.folder);
+  $("color").value=n.color; $("paper").value=n.paper;
+  $("mode").textContent=n.items?"Plain text":"Checklist";
+  $("pin").textContent=n.pinned?"Unpin":"Pin"; $("arch").textContent=n.archived?"Unarchive":"Archive";
+  $("pin").hidden=$("arch").hidden=n.trashed; $("restoreNote").hidden=!n.trashed;
+  $("del").textContent=n.trashed?"Delete forever":"Move to trash";
+  $("attach").hidden=!assets;
+  status(n.dirty?"Not saved yet":"Saved");
+ }
+ renderList();
+}
+function local(){
+ try{localStorage.setItem(KEY,JSON.stringify([...notes].map(([id,n])=>[id,clean(n)])));localStorage.setItem(FKEY,JSON.stringify(folders));return true}catch(e){return false}
+}
+/* one write at a time per note */
+function save(id){
+ const n=notes.get(id); if(!n) return;
+ clearTimeout(n.timer);
+ if(!col){const ok=local(); n.dirty=!ok; if(id===current) status(ok?"Saved on this device":"Couldn't save. Copy your text to keep it."); return}
+ n.chain=(n.chain||Promise.resolve()).then(async()=>{
+  if(!notes.has(id)||!n.dirty) return;
+  const v=n.version;
+  try{
+   await col.doc(id).set(clean(n));
+   if(n.version===v){n.dirty=false; if(id===current) status("Saved")}
+  }catch(e){if(id===current) status("Couldn't save. Copy your text to keep it.")}
+ });
+}
+function touch(id=current){
+ const n=notes.get(id); if(!n) return;
+ n.at=Date.now(); n.dirty=true; n.version=(n.version||0)+1;
+ if(id===current) status("Saving…");
+ clearTimeout(n.timer); n.timer=setTimeout(()=>save(id),700); renderList();
+}
+const change=(fn,reopen=true)=>{const n=notes.get(current);if(!n)return;fn(n);touch();if(reopen)open(current)};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+$("title").oninput=()=>change(n=>n.title=$("title").value,false);
+$("text").oninput=()=>change(n=>n.text=$("text").value,false);
+$("folder").onchange=()=>change(n=>n.folder=$("folder").value);
+$("color").onchange=()=>change(n=>n.color=$("color").value);
+$("paper").onchange=()=>change(n=>n.paper=$("paper").value);
+$("pin").onclick=()=>change(n=>n.pinned=!n.pinned);
+$("arch").onclick=()=>change(n=>n.archived=!n.archived);
+$("restoreNote").onclick=()=>change(n=>n.trashed=false);
+$("mode").onclick=()=>change(n=>{
+ if(n.items){n.text=body(n);n.items=null}
+ else{n.items=n.text.split("\n").filter(l=>l.trim()).map(l=>({t:l.replace(/^\[[ x]\] /,""),d:l.startsWith("[x] ")}));if(!n.items.length)n.items=[{t:"",d:false}]}
+});
+$("search").oninput=$("view").onchange=renderList;
+$("new").onclick=()=>{
+ const id=newId(), v=$("view").value;
+ notes.set(id,clean({at:Date.now(),folder:v.startsWith("f:")?v.slice(2):""}));
+ if(v==="trash"||v==="archive") $("view").value="all";
+ $("search").value=""; open(id); status("New note"); $("title").focus();
+};
+$("back").onclick=()=>{if(notes.get(current)?.dirty) save(current); open(null)};
+$("copy").onclick=async()=>{
+ const n=notes.get(current), text=(n.title?n.title+"\n\n":"")+body(n);
+ try{await navigator.clipboard.writeText(text);status("Copied")}catch(e){status("Couldn't copy here")}
+};
+twoTap($("del"),async()=>{
+ const id=current, n=notes.get(id);
+ if(!n.trashed){n.trashed=true;n.pinned=false;touch();open(null);return}
+ clearTimeout(n.timer); notes.delete(id); open(null);
+ try{
+  if(col){await n.chain; await col.doc(id).delete()} else local();
+ }catch(e){notes.set(id,n);renderList();$("where").textContent="Couldn't delete that note. Try again.";return}
+ for(const f of n.files) try{await assets?.delete(f.id)}catch(e){}
+});
+
+async function saveFolders(){
+ try{if(col) await col.doc("_folders").set({names:folders}); else local()}
+ catch(e){$("where").textContent="Couldn't save the course."}
+}
+$("addFolder").onclick=()=>{$("folderForm").hidden=!$("folderForm").hidden;if(!$("folderForm").hidden)$("folderName").focus()};
+$("folderSave").onclick=()=>{
+ const name=$("folderName").value.trim(); if(!name) return;
+ if(!folders.includes(name)) folders.push(name);
+ $("folderName").value=""; $("folderForm").hidden=true; saveFolders();
+ renderList(); $("view").value="f:"+name; renderList(); if(current) open(current);
+};
+$("folderName").onkeydown=e=>{if(e.key==="Enter") $("folderSave").click()};
+
+const TYPES={png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",pdf:"application/pdf",txt:"text/plain",md:"text/markdown",csv:"text/csv",json:"application/json",mp4:"video/mp4",webm:"video/webm"};
+$("attach").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=async()=>{
+ const file=$("fileInput").files[0], id=current, n=notes.get(id); $("fileInput").value="";
+ if(!file||!n) return;
+ const type=TYPES[file.name.split(".").pop().toLowerCase()];
+ if(!type){status("That file type isn't supported");return}
+ status("Uploading…");
+ try{
+  const r=await assets.upload(file,{type});
+  if(!notes.has(id)){await assets.delete(r.id);return}
+  n.files.push({id:r.id,name:file.name,type,size:r.sizeBytes}); touch(id); if(current===id) renderFiles(n);
+ }catch(e){status(e?.code==="too_large"?"File is over 32 MB":"Upload failed")}
+};
+
+$("backup").onclick=async()=>{
+ const data=JSON.stringify({app:"notebook",folders,notes:[...notes].map(([id,n])=>({id,...clean(n)}))},null,1);
+ const filename="notebook-backup-"+new Date().toISOString().slice(0,10)+".json";
+ const link=el("a",{href:URL.createObjectURL(new Blob([data],{type:"application/json"})),download:filename});
+ link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+};
+$("restore").onclick=()=>$("restoreInput").click();
+$("restoreInput").onchange=async()=>{
+ const file=$("restoreInput").files[0]; $("restoreInput").value=""; if(!file) return;
+ try{
+  const data=JSON.parse(await file.text()); if(data.app!=="notebook"||!Array.isArray(data.notes)) throw 0;
+  let added=0;
+  for(const x of data.notes){
+   if(!/^[a-z0-9]{6,30}$/.test(x?.id)||notes.has(x.id)) continue;
+   notes.set(x.id,Object.assign(clean(x),{dirty:true})); save(x.id); added++;
+  }
+  folders=[...new Set([...folders,...(Array.isArray(data.folders)?data.folders:[]).map(f=>str(f,40)).filter(Boolean)])]; saveFolders();
+  renderList(); $("usage").textContent="Restored "+added+" missing notes. Existing notes were left as they are.";
+ }catch(e){$("usage").textContent="That file isn't a notebook backup."}
+};
+addEventListener("pagehide",()=>{for(const [id,n] of notes) if(n.dirty) save(id)});
+
+function start(){ready=true;for(const b of ["new","addFolder","backup","restore"]) $(b).disabled=false}
+renderList();
+if(col){
+ const slow=setTimeout(()=>$("where").textContent="Still loading your saved notes…",10000);
+ col.onSnapshot(snap=>{
+  clearTimeout(slow);
+  const seen=new Set();
+  for(const d of snap.docs){
+   if(d.id==="_folders"){folders=[...(d.data().names||[])].map(f=>str(f,40));continue}
+   seen.add(d.id); const old=notes.get(d.id), x=clean(d.data());
+   if(old?.dirty) continue;
+   const changed=old&&JSON.stringify(clean(old))!==JSON.stringify(x);
+   notes.set(d.id,Object.assign(old||{},x,{stored:true}));
+   if(changed&&d.id===current&&!$("main").contains(document.activeElement)) open(current);
+  }
+  if(!snap.metadata?.fromCache) for(const [id,n] of notes) if(n.stored&&!n.dirty&&!seen.has(id)){notes.delete(id); if(id===current) open(null)}
+  $("where").textContent="Saved to your account.";
+  start(); renderList();
+ },()=>{clearTimeout(slow);$("where").textContent="Couldn't load your notes. Reopen the page to try again."});
+}else{
+ try{for(const [id,n] of JSON.parse(localStorage.getItem(KEY)||"[]")) notes.set(id,clean(n));folders=JSON.parse(localStorage.getItem(FKEY)||"[]")}catch(e){}
+ $("where").textContent="Notes are saved in this browser only.";
+ start(); renderList();
+}
+}
+
+// Same Firebase project as the rest of the site, so one login covers both.
+// To switch on uploads, paste the storageBucket from Firebase project settings.
+const STORAGE_BUCKET="";
+const firebaseConfig={apiKey:'AIzaSyCRrp0cGK-hlBy8Ez8blesCsWn3FP7I-lQ',authDomain:'big-quams-media.firebaseapp.com',projectId:'big-quams-media'};
+if(STORAGE_BUCKET) firebaseConfig.storageBucket=STORAGE_BUCKET;
+
+const $=id=>document.getElementById(id);
+const dark=localStorage.getItem("bqm-theme");
+document.body.classList.toggle("dark",dark?dark==="dark":matchMedia("(prefers-color-scheme:dark)").matches);
+$("theme").onclick=()=>localStorage.setItem("bqm-theme",document.body.classList.toggle("dark")?"dark":"light");
+
+try{
+ const V="https://www.gstatic.com/firebasejs/12.13.0/firebase-";
+ const [A,U,F]=await Promise.all([import(V+"app.js"),import(V+"auth.js"),import(V+"firestore.js")]);
+ const app=A.initializeApp(firebaseConfig,"notebook"), db=F.getFirestore(app);
+ const S=STORAGE_BUCKET?await import(V+"storage.js"):null;
+ const auth=U.getAuth(app), say=m=>$("authMsg").textContent=m;
+ const fail=e=>say(({"auth/email-already-in-use":"That email already has an account. Log in with its password.","auth/invalid-credential":"Wrong email or password.","auth/weak-password":"Use at least 6 characters.","auth/invalid-email":"Check the email address."})[e.code]||"Something went wrong ("+e.code+").");
+ $("authForm").onsubmit=e=>{e.preventDefault();say("");U.signInWithEmailAndPassword(auth,$("email").value,$("password").value).catch(fail)};
+ $("signup").onclick=()=>{if(!$("authForm").reportValidity())return;say("");U.createUserWithEmailAndPassword(auth,$("email").value,$("password").value).catch(fail)};
+ $("google").onclick=()=>U.signInWithPopup(auth,new U.GoogleAuthProvider()).catch(fail);
+ $("reset").onclick=()=>{if(!$("email").value){say("Enter your email first.");return}U.sendPasswordResetEmail(auth,$("email").value).then(()=>say("If that email has an account, a reset link is on its way.")).catch(fail)};
+ $("logout").onclick=()=>U.signOut(auth);
+ let uid=null;
+ U.onAuthStateChanged(auth,async user=>{
+  if(uid){if(user?.uid!==uid) location.reload();return}
+  if(!user){$("authForm").hidden=false;say("");return}
+  uid=user.uid;
+  const notes=F.collection(db,"notebooks",uid,"notes");
+  $("authForm").hidden=true; $("logout").hidden=false; say("Checking access…");
+  try{await F.getDocs(F.query(notes,F.limit(1)))}
+  catch(e){
+   $("authMsg").textContent=e.code==="permission-denied"
+    ?"This notebook is by invitation. To ask for access, send this code to Big Quams Media: "+uid
+    :"Couldn't open the notebook. Check your internet and reload.";
+   $("authMsg").style.cssText="user-select:text;overflow-wrap:anywhere";
+   return;
+  }
+  $("auth").hidden=true; $("app").hidden=false;
+  const col={
+   doc:id=>({set:data=>F.setDoc(F.doc(notes,id),data),delete:()=>F.deleteDoc(F.doc(notes,id))}),
+   onSnapshot:(next,error)=>F.onSnapshot(notes,next,error)
+  };
+  let files=null;
+  if(S){
+   const at=id=>S.ref(S.getStorage(app),"notebooks/"+uid+"/"+id);
+   files={
+    async upload(file,{type}){
+     const id=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");
+     await S.uploadBytes(at(id),file,{contentType:type}); return {id,sizeBytes:file.size};
+    },
+    url:id=>S.getDownloadURL(at(id)),
+    delete:id=>S.deleteObject(at(id))
+   };
+  }
+  notebook(user,col,files);
+ });
+}catch(e){$("authMsg").textContent="Couldn't connect. Check your internet and reload.";}
+</script>
+</body>
+</html>
