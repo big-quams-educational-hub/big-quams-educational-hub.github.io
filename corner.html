@@ -104,6 +104,11 @@ dialog::backdrop{background:rgba(5,10,30,.45)}
  <div class="panel">
   <p class="meta" id="lobbyNote" role="status"></p>
   <h2>Your chats</h2><div id="rooms"></div>
+  <h2>Your username</h2>
+  <form id="profile" class="panel" style="padding:0">
+   <input id="username" aria-label="Username" minlength="2" maxlength="20" autocomplete="off" required>
+   <button class="outline">Save username</button>
+  </form>
   <h2>Create a private chat</h2>
   <form id="create" class="panel" style="padding:0">
    <input id="roomName" placeholder="Chat name" aria-label="Chat name" maxlength="40" required>
@@ -122,7 +127,8 @@ dialog::backdrop{background:rgba(5,10,30,.45)}
  <div class="bar wrap"><button id="leave">‹ Chats</button><h1 class="grow" id="title" style="font-size:1.1rem"></h1><button id="copyId">Copy ID</button></div>
  <p class="meta wrap" id="note" role="status" style="padding:0 var(--gap)"></p>
  <div id="msgs" class="wrap" aria-live="polite"></div>
- <form id="send"><textarea id="message" rows="1" placeholder="Message" aria-label="Message" maxlength="2000"></textarea><button class="primary">Send</button></form>
+ <div class="meta wrap" id="editing" style="padding:0 var(--gap)" hidden>Editing your message <button type="button" id="cancelEdit">Cancel</button></div>
+ <form id="send"><textarea id="message" rows="1" placeholder="Message" aria-label="Message" maxlength="2000"></textarea><button class="primary" id="sendBtn">Send</button></form>
 </div>
 
 <script type="module">
@@ -149,12 +155,14 @@ try{
   if(uid){if(user?.uid!==uid) location.reload();return}
   if(!user){$("authForm").hidden=false;say("");return}
   uid=user.uid; $("authForm").hidden=true; say("Checking access…");
-  let name="Admin";
+  let name="", editing=null;
+  const profile=F.doc(db,"chat_profiles",uid);
   const mine=F.collection(db,"chat_mine",uid,"rooms");
   try{
-   const me=await F.getDoc(F.doc(db,"chat_members",uid));
-   if(me.exists()) name=me.data().name??"Member";
    await F.getDocs(F.query(mine,F.limit(1)));
+   const saved=await F.getDoc(profile);
+   if(saved.exists()) name=saved.data().username;
+   else{name="User"+(1000+crypto.getRandomValues(new Uint16Array(1))[0]%9000); await F.setDoc(profile,{username:name})}
   }catch(e){
    say(e.code==="permission-denied"?"This space is by invitation. Your code: "+uid:"Couldn't connect. Check your internet and reload.");
    $("switch").hidden=false; return;
@@ -165,6 +173,15 @@ try{
   const newId=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(n=>"abcdefghjkmnpqrstuvwxyz23456789"[n%31]).join("");
   const note=m=>$("lobbyNote").textContent=m;
   let room=null, stop=null;
+  $("username").value=name;
+  $("profile").onsubmit=async e=>{
+   e.preventDefault();
+   const next=$("username").value.trim(); if(next.length<2){note("Use at least 2 characters.");return}
+   try{await F.setDoc(profile,{username:next}); name=next; note("Username saved.")}
+   catch(err){note("Couldn't save the username.")}
+  };
+  const endEdit=()=>{if(editing) $("message").value=""; editing=null; $("editing").hidden=true; $("sendBtn").textContent="Send"};
+  $("cancelEdit").onclick=endEdit;
   $("roomId").value=newId();
 
   F.onSnapshot(mine,snap=>{
@@ -192,6 +209,13 @@ try{
     for(const d of [...snap.docs].reverse()){
      const m=d.data(), own=m.uid===uid, item=el("div",{className:"msg"+(own?" mine":"")});
      const small=el("small",{textContent:(own?"You":m.name)+" · "+(m.at?.toDate()??new Date()).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})});
+     if(m.editedAt!==undefined) small.append(" · edited");
+     const sent=m.at?.toDate();
+     if(own&&sent&&Date.now()-sent<15*60*1000){
+      const edit=el("button",{type:"button",textContent:"Edit"});
+      edit.onclick=()=>{editing={ref:d.ref};$("message").value=m.text;$("editing").hidden=false;$("sendBtn").textContent="Save";$("message").focus()};
+      small.append(edit);
+     }
      if(own||isAdmin||info.owner===uid){
       const x=el("button",{type:"button",textContent:"Delete"});
       x.onclick=()=>{if(x.dataset.sure) F.deleteDoc(d.ref).catch(()=>$("note").textContent="Couldn't delete."); else{x.dataset.sure=1;x.textContent="Tap again"}};
@@ -205,11 +229,17 @@ try{
    $("send").onsubmit=e=>{
     e.preventDefault();
     const text=$("message").value.trim(); if(!text) return;
-    $("message").value=""; $("note").textContent="";
+    $("note").textContent="";
+    if(editing){
+     const {ref}=editing; endEdit();
+     F.updateDoc(ref,{text,editedAt:F.serverTimestamp()}).catch(()=>$("note").textContent="Couldn't edit. Messages can be changed for 15 minutes.");
+     return;
+    }
+    $("message").value="";
     F.addDoc(messages,{uid,name,text,at:F.serverTimestamp()}).catch(()=>{$("note").textContent="Message not sent.";$("message").value=text});
    };
   }
-  $("leave").onclick=()=>{stop?.();stop=null;room=null;$("msgs").textContent="";$("message").value="";$("room").hidden=true;$("lobby").hidden=false};
+  $("leave").onclick=()=>{endEdit();stop?.();stop=null;room=null;$("msgs").textContent="";$("message").value="";$("room").hidden=true;$("lobby").hidden=false};
   $("copyId").onclick=async()=>{try{await navigator.clipboard.writeText(room);$("note").textContent="Chat ID copied."}catch(e){$("note").textContent="Chat ID: "+room}};
   $("create").onsubmit=async e=>{
    e.preventDefault();
